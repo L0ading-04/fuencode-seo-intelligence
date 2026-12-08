@@ -1,0 +1,6 @@
+node_modules
+dist
+.env
+.env.local
+*.json.key
+fuencode-seo-*.json
