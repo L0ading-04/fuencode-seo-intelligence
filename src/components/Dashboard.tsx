@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { callOverview, supabase } from "../lib/supabase";
+import AuditDetail from "./AuditDetail";
+import { countByPriority, scoreLabel } from "../lib/audit";
+import type { Issue } from "../lib/audit";
 
 type Totals = { clicks: number; impressions: number; ctr: number; position: number };
 type Row = { query?: string; page?: string; clicks: number; impressions: number; ctr: number; position: number };
@@ -15,7 +18,7 @@ type Overview = {
   top_pages: Row[];
   last_run: { status: string; summary: string | null; error: string | null; finished_at: string | null } | null;
   recommendations: Rec[];
-  page_audits: { url: string; score: number | null }[];
+  page_audits: { url: string; score: number | null; issues: Issue[]; audited_at: string }[];
   note: string;
 };
 
@@ -106,6 +109,7 @@ export default function Dashboard({ email }: { email: string }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [auditUrl, setAuditUrl] = useState<string | null>(null);
 
   const load = useCallback(async (sync = false) => {
     setError("");
@@ -140,6 +144,10 @@ export default function Dashboard({ email }: { email: string }) {
       </header>
 
       <main className="max-w-6xl mx-auto px-5 py-8 space-y-6">
+        {auditUrl ? (
+          <AuditDetail url={auditUrl} onBack={() => setAuditUrl(null)} />
+        ) : (
+        <>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl">Resumen SEO</h1>
@@ -219,13 +227,30 @@ export default function Dashboard({ email }: { email: string }) {
               {data.page_audits.length === 0 ? (
                 <p className="text-sm text-ink-2/60">Aún no se ha auditado ninguna página.</p>
               ) : (
-                <ul className="text-sm space-y-2">
-                  {data.page_audits.map((a) => (
-                    <li key={a.url} className="flex justify-between gap-3">
-                      <span className="truncate">{a.url}</span>
-                      <span className="num">{a.score ?? "–"}/100</span>
-                    </li>
-                  ))}
+                <ul className="text-sm divide-y divide-line">
+                  {data.page_audits.map((a) => {
+                    const c = countByPriority(a);
+                    return (
+                      <li key={a.url}>
+                        <button
+                          onClick={() => { setAuditUrl(a.url); window.scrollTo(0, 0); }}
+                          className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:bg-mist rounded-lg px-2"
+                          aria-label={`Abrir análisis de ${a.url}`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate">{a.url.replace(/^https?:\/\/[^/]+/, "") || "/"}</span>
+                            <span className="block text-xs text-ink-2/60 num">
+                              Alta {c.alta} · Media {c.media} · Baja {c.baja}
+                            </span>
+                          </span>
+                          <span className="num shrink-0 text-right">
+                            {a.score ?? "–"}/100
+                            <span className="block text-xs text-ink-2/60">{scoreLabel(a.score)}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -233,6 +258,8 @@ export default function Dashboard({ email }: { email: string }) {
         )}
 
         {data && <p className="text-xs text-ink-2/50">{data.note}</p>}
+        </>
+        )}
       </main>
     </div>
   );
