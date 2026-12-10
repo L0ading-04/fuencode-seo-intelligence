@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { callOverview, supabase } from "../lib/supabase";
 import AuditDetail from "./AuditDetail";
+import PasswordForm from "./PasswordForm";
 import { countByPriority, scoreLabel } from "../lib/audit";
 import type { Issue } from "../lib/audit";
 
@@ -110,6 +111,7 @@ export default function Dashboard({ email }: { email: string }) {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [auditUrl, setAuditUrl] = useState<string | null>(null);
+  const [showPwd, setShowPwd] = useState(false);
 
   const load = useCallback(async (sync = false) => {
     setError("");
@@ -128,6 +130,7 @@ export default function Dashboard({ email }: { email: string }) {
 
   return (
     <div className="min-h-screen">
+      {showPwd && <PasswordForm onClose={() => setShowPwd(false)} />}
       <header className="bg-ink text-white">
         <div className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
           <div>
@@ -136,6 +139,9 @@ export default function Dashboard({ email }: { email: string }) {
           </div>
           <div className="flex items-center gap-3 text-sm">
             <span className="hidden sm:inline text-white/60">{email}</span>
+            <button onClick={() => setShowPwd(true)} className="rounded-lg border border-white/30 px-3 py-1.5 hover:bg-white/10">
+              Cambiar contraseña
+            </button>
             <button onClick={() => supabase.auth.signOut()} className="rounded-lg border border-white/30 px-3 py-1.5 hover:bg-white/10">
               Cerrar sesión
             </button>
